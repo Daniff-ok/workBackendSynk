@@ -1,38 +1,38 @@
 package gateway
 
 import (
-	"net/http"
-	"time"
-	"os"
+	"bytes"
 	"encoding/json"
 	"fmt"
-	"bytes"
 	"io"
+	"log/slog"
+	"net/http"
+	"os"
+	"time"
 
 	"rndmBackend/internal/domain"
 )
 
-
 type TranslateGateway struct {
-	url   string
-	token string
+	url    string
+	token  string
 	client http.Client
 }
 
 func NewTranslateGateway() *TranslateGateway {
 	return &TranslateGateway{
-		url: "https://api.deepseek.com/chat/completions",
-		token:os.Getenv("DEEPSEEK_API"),
+		url:   "https://api.deepseek.com/chat/completions",
+		token: os.Getenv("DEEPSEEK_API"),
 		client: http.Client{
 			Timeout: 30 * time.Second,
 		},
 	}
 }
 
-func (r *TranslateGateway) RequestTranslate(text []string, language string) (domain.Response, error) {
+func (r *TranslateGateway) RequestTranslate(text []string, language string) ([]string, error) {
 	input, err := json.Marshal(text)
 	if err != nil {
-		return domain.Response{}, err
+		return nil, err
 	}
 
 	reqBody := domain.Request{
@@ -54,7 +54,7 @@ func (r *TranslateGateway) RequestTranslate(text []string, language string) (dom
 
 	data, err := json.Marshal(reqBody)
 	if err != nil {
-		return domain.Response{}, err
+		return nil, err
 	}
 
 	req, err := http.NewRequest(
@@ -63,7 +63,7 @@ func (r *TranslateGateway) RequestTranslate(text []string, language string) (dom
 		bytes.NewReader(data),
 	)
 	if err != nil {
-		return domain.Response{}, err
+		return nil, err
 	}
 
 	req.Header.Set("Content-Type", "application/json")
@@ -71,25 +71,34 @@ func (r *TranslateGateway) RequestTranslate(text []string, language string) (dom
 
 	resp, err := r.client.Do(req)
 	if err != nil {
-		return domain.Response{}, err
+		return nil, err
 	}
 	defer resp.Body.Close()
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
-		return domain.Response{}, err
+		return nil, err
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return domain.Response{}, fmt.Errorf("DeepSeek API (%d): %s",
-			resp.StatusCode, string(body))
+		return nil, fmt.Errorf("DeepSeek API (%d): %s", resp.StatusCode, string(body))
 	}
 
-	var result domain.Response
+	var deepseekResponce domain.Response
 
-	if err := json.Unmarshal(body, &result); err != nil {
-		return domain.Response{}, err
+	if err := json.Unmarshal(body, &deepseekResponce); err != nil {
+		return nil, err
 	}
 
-	return result, nil
+	translatedText := struct {
+		Transaltions []string `json:"translations"`
+	}{}
+
+	slog.Debug("DS response", "responce", deepseekResponce.Choices[0].Message.Content)
+	err = json.Unmarshal([]byte(deepseekResponce.Choices[0].Message.Content), &translatedText)
+	if err != nil {
+		return nil, err
+	}
+
+	return translatedText.Transaltions, nil
 }

@@ -5,36 +5,40 @@ import (
 	"net/http"
 	"os"
 
-	"rndmBackend/internal/handler"
-	"rndmBackend/internal/service"
 	"rndmBackend/internal/gateway"
+	"rndmBackend/internal/handler"
 	"rndmBackend/internal/repo"
+	"rndmBackend/internal/service"
 
 	"github.com/joho/godotenv"
+	"github.com/lmittmann/tint"
 )
 
 func main() {
 	loadEnv()
 
-	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelDebug,
+	logger := slog.New(tint.NewTextHandler(os.Stdout, &tint.Options{
+        Level:      slog.LevelDebug,
 	}))
 
 	slog.SetDefault(logger)
 
-	db := GetDbConnection()
+	db := repo.GetDbConnection()
 
-	loginHandler := handler.NewLoginHandler(service.NewLoginService(gateway.NewLogingateway(),repo.NewLoginRepo(db)))
+	loginHandler := handler.NewLoginHandler(service.NewLoginService(gateway.NewLogingateway(), repo.NewLoginRepo(db)))
+
+	translateHandler := handler.NewTranslateHandler(service.NewTranslateService(gateway.NewTranslateGateway()))
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("GET /api/login", loginHandler.Login)
-	mux.HandleFunc("GET /api/refresh", loginHandler.Refresh)
+	mux.HandleFunc("POST /api/login", loginHandler.Login)
+	mux.HandleFunc("POST /api/refresh", loginHandler.Refresh)
 
-	mux.HandleFunc("/api/translate", returnTranslateHandler)
-	mux.HandleFunc("/api/inventory", returnInventoryValueHandler)
+	mux.HandleFunc("POST /api/translate", translateHandler.Translate)
 
-	err := http.ListenAndServe(":8080", mux)
+	mux.HandleFunc("GET /api/inventory", returnInventoryValueHandler)
+
+	err := http.ListenAndServe("0.0.0.0:8080", mux)
 	if err != nil {
 		slog.Error("Server starting", "error: ", err)
 	}

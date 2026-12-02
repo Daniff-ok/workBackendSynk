@@ -1,4 +1,4 @@
-POST http://localhost:6767/api/translate HTTP/1.1
+POST http://localhost:8080/api/translate HTTP/1.1
 content-type: application/json
 
 {
@@ -12,7 +12,21 @@ content-type: application/json
 
 ###
 
-POST http://localhost:3000/api/inventory HTTP/1.1
+POST http://localhost:8080/api/translate HTTP/1.1
+content-type: application/json
+
+{
+    "token": "123-456-789",
+    "hwid": "fdgdfgfds65fgdsf6dg5s5dfgs67856dg78fs",
+    "hwidStable": "fdgdfgfds65fgdsf6dg5s5dfgs67856dg78fsSTABLE",
+    "targetLang": "zh",
+    "game": 1,
+    "items": []
+}
+
+###
+
+POST http://localhost:8080/api/inventory HTTP/1.1
 content-type: application/json
 
 {

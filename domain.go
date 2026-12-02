@@ -86,6 +86,6 @@ type TranslateText struct {
 	Source string `json:"scr"`
 }
 
-type TranslateReturn struct {
+type TranslateResponce struct {
 	Results []TranslateText `json:"results"`
 }
